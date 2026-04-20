@@ -16,22 +16,24 @@ st.caption("XPRESSMART · Inventory Movement Tracker")
 
 # ── Load data ─────────────────────────────────────────────────────────────────
 @st.cache_data
-def load_data(path: str) -> pd.DataFrame:
-    df = pd.read_csv(path)
+def load_data(source) -> pd.DataFrame:
+    df = pd.read_csv(source)
     df["Log Created Date"] = pd.to_datetime(df["Log Created Date"])
     df["Date"] = df["Log Created Date"].dt.date
     df["Hour"] = df["Log Created Date"].dt.hour
     df["Day of Week"] = df["Log Created Date"].dt.day_name()
-    # Extract Order ID from Notes
     df["Order ID"] = df["Notes"].str.extract(r"Order ID: (\d+)")
-    # Signed quantity: negative for decrease, positive for increase
     df["Signed Qty"] = df.apply(
         lambda r: -r["Action Quantity"] if r["Action"] == "decrease" else r["Action Quantity"],
         axis=1,
     )
     return df
 
-df = load_data("dc_stock_transactions_export.csv")
+uploaded = st.file_uploader("Upload your stock transactions CSV", type="csv")
+if uploaded is None:
+    st.info("👆 Please upload your CSV file to get started.")
+    st.stop()
+df = load_data(uploaded)
 
 # ── Sidebar Filters ───────────────────────────────────────────────────────────
 st.sidebar.header("🔎 Filters")
